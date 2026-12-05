@@ -1,0 +1,10 @@
+version=2.0.0
+file=findAll.lua 32389
+file=currsearch.lua 16422
+file=questsearch.lua 35834
+file=questdata.lua 636365
+file=kidata.lua 476507
+file=titlesearch.lua 14827
+file=titledata.lua 5550
+file=update.lua 15045
+file=README.md 12595
