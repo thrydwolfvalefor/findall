@@ -28,7 +28,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 _addon.name    = 'findAll'
 _addon.author  = 'Zohno'
-_addon.version = '2.0.0'
+_addon.version = '2.1.0'
 _addon.commands = {'findall'}
 
 require('chat')
@@ -48,6 +48,7 @@ questsearch = require('questsearch')  -- quest/mission lookup (//find quest <wor
 titlesearch = require('titlesearch')  -- title lookup (//find title <words>)
 currsearch = require('currsearch')    -- currency lookup (//find cur <words>)
 updater = require('update')            -- //find update (download the newest findAll from GitHub)
+gearlog = require('gearlog')           -- gear + augments log (//find aug <words>, findAll/gearlog/)
 
 -- Key item examine text (generated from the game DATs; item text comes from res.item_descriptions)
 local kidata_ok, kidata = pcall(dofile, windower.addon_path..'kidata.lua')
@@ -597,6 +598,7 @@ function update()
 	end
     
     self_storage:write('return '..make_table(local_storage,0)..'\n')
+    pcall(gearlog.save)   -- gear + augments log (findAll/gearlog/), only rewritten when it changed
     collectgarbage()
     return true
 end
@@ -658,6 +660,7 @@ handle_command = function(...)
     if questsearch.handle(...) then return end
     if titlesearch.handle(...) then return end
     if currsearch.handle(...) then return end
+    if gearlog.handle(...) then return end
     if first_pass then
         first_pass = false
         windower.send_ipc_message('findAll update')
@@ -786,4 +789,12 @@ windower.register_event('addon command', handle_command)
   2.0.0      - Versions are plain numbers from now on (major.minor.patch), not dates. 2.0.0 sorts
                above every 1.<date> release, so //find update still sees it as newer.
                First release published to github.com/thrydwolfvalefor/findall.
+  2.1.0      - Gear log (new gearlog.lua): every weapon / armor piece with its augments, path / rank,
+               slot, bag, worn, lv / ilvl, jobs and examine text, saved to findAll/gearlog/<Name>.lua
+               right after findAll's normal item update (only when something changed) - one line per
+               item, readable by Claude and usable as GearSwap {name=..., augments={...}} entries.
+               //find aug <words> searches names and augment text (//find aug store tp), //findall aug
+               for every character, -all includes unaugmented gear, -gs prints GearSwap lines,
+               //find aug alone = per-slot summary, //find gear save = write it now.
+               data/<Name>.lua and the item search are unchanged.
 ]]

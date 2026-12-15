@@ -128,6 +128,9 @@ Show all the items stored on "omega".
 
 ## Changelog
 
+### v2.1.0
+* **add**: gear log - every weapon / armor piece with its augments saved to `gearlog/<Name>.lua`, and `//find aug <words>` to search augments. See *Gear and augments* below.
+
 ### v2.0.0
 * **change**: versions are plain numbers now (major.minor.patch) instead of dates. First release on GitHub.
 
@@ -263,3 +266,21 @@ findAll lives at https://github.com/thrydwolfvalefor/findall. From in game:
 * Your own data is never touched: `data/` (item lists, settings), `questlog/`, `titlelog/`, `currlog/`.
 * The download pauses the game for a few seconds (the quest and key item data files are about half a MB each).
 * New install: download the repo (Code > Download ZIP), put the files in `Windower/addons/findAll/`, then `//lua l findall`.
+
+## Gear and augments (added 2.1.0)
+
+Every weapon and armor piece on a character, with its augments, is saved to `findAll/gearlog/<Name>.lua`. It is written right after findAll's normal item update (when your inventory has finished loading, and after item changes settle) and only when something changed. No extra packets; `data/<Name>.lua` and the item search are unchanged.
+
+```
+//find aug <words>        augmented gear whose name or augments contain every word
+                          e.g. //find aug store tp   //find aug toutatis   //find aug wsd
+//find aug                augmented pieces per slot, and where the log is saved
+//findall aug <words>     every character with a saved gear log
+//find aug -all <words>   include gear with no augments
+//find aug -gs <words>    print GearSwap lines: back={ name="Toutatis's Cape", augments={...}}
+//find gear save          write the gear log now
+```
+
+Short names: wsd, stp, da, ta, qa, dt, pdt, mdt, mab, macc, acc, atk, racc, ratk, fc, th.
+
+Each line of the log has: `name` (as GearSwap wants it), `log` (long name), `id`, `slot` (GearSwap slot), `bag`, `eq` (worn now), `lv`, `ilvl`, `jobs`, `augments` (exact augment lines), `path` / `rank` (Unity, Odyssey, JSE paths) and `desc` (examine text, base stats). Gear on storage slips is listed with `bag = 'slip NN'` (slips don't keep augments). The file is plain Lua, so you can hand it to Claude for GearSwap set reviews and gear-buying decisions, or `dofile` it from GearSwap.
