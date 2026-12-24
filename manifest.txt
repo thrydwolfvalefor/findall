@@ -1,5 +1,5 @@
-version=2.1.0
-file=findAll.lua 33386
+version=2.4.0
+file=findAll.lua 34826
 file=currsearch.lua 16422
 file=questsearch.lua 35834
 file=questdata.lua 636365
@@ -8,4 +8,6 @@ file=titlesearch.lua 14827
 file=titledata.lua 5550
 file=update.lua 15045
 file=gearlog.lua 19691
-file=README.md 14262
+file=potsearch.lua 5868
+file=platetimer.lua 15747
+file=README.md 16716

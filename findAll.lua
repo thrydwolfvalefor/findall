@@ -28,7 +28,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 _addon.name    = 'findAll'
 _addon.author  = 'Zohno'
-_addon.version = '2.1.0'
+_addon.version = '2.4.0'
 _addon.commands = {'findall'}
 
 require('chat')
@@ -49,6 +49,8 @@ titlesearch = require('titlesearch')  -- title lookup (//find title <words>)
 currsearch = require('currsearch')    -- currency lookup (//find cur <words>)
 updater = require('update')            -- //find update (download the newest findAll from GitHub)
 gearlog = require('gearlog')           -- gear + augments log (//find aug <words>, findAll/gearlog/)
+potsearch = require('potsearch')       -- //find pots (Silent Oil / Prism Powder counts)
+platetimer = require('platetimer')     -- //find plates (Sortie plate timers, findAll/platelog/)
 
 -- Key item examine text (generated from the game DATs; item text comes from res.item_descriptions)
 local kidata_ok, kidata = pcall(dofile, windower.addon_path..'kidata.lua')
@@ -661,6 +663,8 @@ handle_command = function(...)
     if titlesearch.handle(...) then return end
     if currsearch.handle(...) then return end
     if gearlog.handle(...) then return end
+    if potsearch.handle(...) then return end
+    if platetimer.handle(...) then return end
     if first_pass then
         first_pass = false
         windower.send_ipc_message('findAll update')
@@ -797,4 +801,16 @@ windower.register_event('addon command', handle_command)
                for every character, -all includes unaugmented gear, -gs prints GearSwap lines,
                //find aug alone = per-slot summary, //find gear save = write it now.
                data/<Name>.lua and the item search are unchanged.
+  2.2.0      - //find pots (new potsearch.lua): Silent Oil and Prism Powder counts - total, how many are
+               in your inventory and which bags hold the rest; red = none, yellow = under 12, green =
+               a stack. //findall pots = one line per character plus totals. Also pot / oils / powders.
+  2.3.0      - Sortie plate timers (new platetimer.lua): an item search that matches the plates
+               (//find plate, //find ruspix, //findall plate) ends with each character's shiny
+               Ra'Kaznarian plate timer (ready 20 h after entering Sortie) and Ruspix's plate count
+               (excess hours, full at 100) with the time it will be full. Entering Sortie and the
+               Ruspix trade are seen from your key items and saved in findAll/platelog/.
+               //find plate entered <time ago> and //find plate ruspix <hours|full> set them by hand.
+  2.4.0      - Plate timers are their own command now: //find plates (//findall plates = every
+               character). An item search for "plate" is a plain item search again. Setters:
+               //find plates entered <time ago>, //find plates ruspix <hours|full>.
 ]]

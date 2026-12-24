@@ -128,6 +128,15 @@ Show all the items stored on "omega".
 
 ## Changelog
 
+### v2.4.0
+* **change**: Sortie plate timers are their own command, `//find plates` (`//findall plates` for every character). Searching for "plate" is a plain item search again.
+
+### v2.3.0
+* **add**: Sortie plate timers after `//find plate` - shiny Ra'Kaznarian plate and Ruspix's plate. See *Sortie plates* below.
+
+### v2.2.0
+* **add**: `//find pots` - Silent Oil and Prism Powder counts. See *Pots* below.
+
 ### v2.1.0
 * **add**: gear log - every weapon / armor piece with its augments saved to `gearlog/<Name>.lua`, and `//find aug <words>` to search augments. See *Gear and augments* below.
 
@@ -284,3 +293,33 @@ Every weapon and armor piece on a character, with its augments, is saved to `fin
 Short names: wsd, stp, da, ta, qa, dt, pdt, mdt, mab, macc, acc, atk, racc, ratk, fc, th.
 
 Each line of the log has: `name` (as GearSwap wants it), `log` (long name), `id`, `slot` (GearSwap slot), `bag`, `eq` (worn now), `lv`, `ilvl`, `jobs`, `augments` (exact augment lines), `path` / `rank` (Unity, Odyssey, JSE paths) and `desc` (examine text, base stats). Gear on storage slips is listed with `bag = 'slip NN'` (slips don't keep augments). The file is plain Lua, so you can hand it to Claude for GearSwap set reviews and gear-buying decisions, or `dofile` it from GearSwap.
+
+## Pots (added 2.2.0)
+
+```
+//find pots              Silent Oil and Prism Powder on the character you're on
+//findall pots           one line per character, plus totals
+//findall :Name pots     one specific character
+```
+
+Each line shows the total, how many are in your inventory (the only place you can use them from) and which bags hold the rest, e.g. `Silent Oil 17 (inv 5, satchel 12)`. Red = none, yellow = under a stack (12), green = a stack or more. `pot`, `oils` and `powders` work too. Counts come from findAll's saved item lists; the character you're on is read live.
+
+## Sortie plates (added 2.3.0, own command from 2.4.0)
+
+```
+//find plates            timers for the character you're on
+//findall plates         every character
+//findall :Name plates   one specific character
+```
+
+```
+findAll: Sortie plates
+  Shadowhammer: Shiny Ra'Kaznarian plate: ready in 15h 00m (Sat 13:40)  [entered Sortie Fri 17:40]
+                Ruspix's plate: 37.5 / 100 excess hours - full in 4d 9h (Wed 07:40) if you don't enter Sortie
+```
+
+* Shiny plate: entering Sortie turns it dull; 20 hours later the Diaphanous Transposer gives you a new one. Shows `have it`, `ready ... ago - get it at the Diaphanous Transposer`, or `ready in ...`.
+* Ruspix's plate: every hour you could enter Sortie but don't is an excess hour; it's full at 100 and can then be traded to Ruspix (Leafallia) for a shiny plate. After that trade the count starts again from 0.
+* findAll sees these from your key items: the shiny plate going away in a Ra'Kaznar zone = entered Sortie; a shiny plate before the 20 hours are up = Ruspix trade. Saved per character in `findAll/platelog/<Name>.lua`.
+* If findAll hasn't seen it happen (first run, or you entered on another PC): `//find plates entered 5h` (also `5h30m`, `90m`, `now`) and `//find plates ruspix 40` (or `full`). Until you set the Ruspix count it shows `at least`, counted from when findAll first saw you holding a shiny plate.
+* Characters without a timer log yet show what their saved key items say (e.g. `have it`).
