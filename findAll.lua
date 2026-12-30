@@ -28,7 +28,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 _addon.name    = 'findAll'
 _addon.author  = 'Zohno'
-_addon.version = '2.4.0'
+_addon.version = '2.6.0'
 _addon.commands = {'findall'}
 
 require('chat')
@@ -49,7 +49,7 @@ titlesearch = require('titlesearch')  -- title lookup (//find title <words>)
 currsearch = require('currsearch')    -- currency lookup (//find cur <words>)
 updater = require('update')            -- //find update (download the newest findAll from GitHub)
 gearlog = require('gearlog')           -- gear + augments log (//find aug <words>, findAll/gearlog/)
-potsearch = require('potsearch')       -- //find pots (Silent Oil / Prism Powder counts)
+potsearch = require('potsearch')       -- //find pots, //find stockup (supply counts)
 platetimer = require('platetimer')     -- //find plates (Sortie plate timers, findAll/platelog/)
 
 -- Key item examine text (generated from the game DATs; item text comes from res.item_descriptions)
@@ -813,4 +813,10 @@ windower.register_event('addon command', handle_command)
   2.4.0      - Plate timers are their own command now: //find plates (//findall plates = every
                character). An item search for "plate" is a plain item search again. Setters:
                //find plates entered <time ago>, //find plates ruspix <hours|full>.
+  2.5.0      - //find title <words> now lists only titles you own (or wear); titles not owned or not
+               known yet are counted at the end. Add missing / unknown / all to list those. When no
+               title NPC menu has been read yet it says so (talk to a title-changer NPC once).
+  2.6.0      - //find stockup (potsearch.lua 1.1): Silent Oil, Prism Powder, Red Curry Bun (target 36
+               each), Instant Reraise III and Instant Warp (target 1 each) - total, inventory, other
+               bags and how many to buy or move to inventory. //findall stockup = every character.
 ]]

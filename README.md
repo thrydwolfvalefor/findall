@@ -128,6 +128,12 @@ Show all the items stored on "omega".
 
 ## Changelog
 
+### v2.6.0
+* **add**: `//find stockup` - Silent Oil, Prism Powder, Red Curry Bun, Instant Reraise III and Instant Warp against AutoAttack's stock-up targets. See *Pots* below.
+
+### v2.5.0
+* **change**: `//find title <words>` lists only titles you own (or wear). Titles not owned / not known yet are counted at the end; add `missing`, `unknown` or `all` to list them.
+
 ### v2.4.0
 * **change**: Sortie plate timers are their own command, `//find plates` (`//findall plates` for every character). Searching for "plate" is a plain item search again.
 
@@ -229,13 +235,14 @@ Show all the items stored on "omega".
 ## Title search (added 1.20261115)
 
 ```
-//find title <words>       e.g. //find title abyssea
+//find title <words>       titles you own that match, e.g. //find title abyssea
 //find title               current title, owned count, title NPCs not visited yet
-//find title missing       titles you don't have (also: owned, current, unknown)
+//find title missing ...   titles you don't have (also: owned, current, unknown, all)
 //findall title <words>    same, with Owned / Missing / ? character lists on each line
 //findall :Name title ...  one specific character
 ```
 
+* From 2.5.0 a plain search lists only titles you own (or wear); matches you don't own or that aren't known yet are counted on a last line. Add `missing`, `unknown` or `all` to list them.
 * Each line: title name, status, `#id`, and the title-changer NPC that sells it back, e.g. `Zuah Lepahnyu (Port Jeuno) 400g` (`+N` = more NPCs; `-full` lists them all).
 * `-wiki` copies the BG-Wiki link of the first result.
 * **Owned / Missing** are read when you open a title-changer NPC's menu (you can cancel straight away). Do this once per character at each NPC; it is saved in `findAll/titlelog/<Name>.lua`.
@@ -294,13 +301,19 @@ Short names: wsd, stp, da, ta, qa, dt, pdt, mdt, mab, macc, acc, atk, racc, ratk
 
 Each line of the log has: `name` (as GearSwap wants it), `log` (long name), `id`, `slot` (GearSwap slot), `bag`, `eq` (worn now), `lv`, `ilvl`, `jobs`, `augments` (exact augment lines), `path` / `rank` (Unity, Odyssey, JSE paths) and `desc` (examine text, base stats). Gear on storage slips is listed with `bag = 'slip NN'` (slips don't keep augments). The file is plain Lua, so you can hand it to Claude for GearSwap set reviews and gear-buying decisions, or `dofile` it from GearSwap.
 
-## Pots (added 2.2.0)
+## Pots and stock-up (added 2.2.0 / 2.6.0)
 
 ```
 //find pots              Silent Oil and Prism Powder on the character you're on
 //findall pots           one line per character, plus totals
 //findall :Name pots     one specific character
+//find stockup           Silent Oil, Prism Powder, Red Curry Bun (36 each), Instant Reraise III,
+                         Instant Warp (1 each): counts, target, and what to buy or move
+//findall stockup        one line per character, plus totals
 ```
+
+`//find stockup` uses the same list and targets as AutoAttack's `aa buy stockup`. Green = target met in your inventory, yellow = you have enough but some is in another bag (move it), red = short (the line says how many to buy). Also `stock`, `supplies`, `topoff`, `stock up`.
+
 
 Each line shows the total, how many are in your inventory (the only place you can use them from) and which bags hold the rest, e.g. `Silent Oil 17 (inv 5, satchel 12)`. Red = none, yellow = under a stack (12), green = a stack or more. `pot`, `oils` and `powders` work too. Counts come from findAll's saved item lists; the character you're on is read live.
 

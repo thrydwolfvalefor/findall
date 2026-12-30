@@ -6,7 +6,8 @@ titlesearch.lua - title lookup for findAll
   //findall title <words>     same, for every character with a saved title log
   //findall :Name title ...   one specific (other) character
 
-  Status words narrow the results:  owned   missing (notowned)   current   unknown
+  By default only titles you own (or are wearing) are listed; the rest are counted at the end.
+  Status words pick what is listed:  owned   missing (notowned)   current   unknown   all
   Flags:
     -full / -all   list every title NPC that sells the title back (default: first one + "+N")
     -wiki          copy the BG-Wiki link of the first result to the clipboard
@@ -214,6 +215,7 @@ local status_words = {
     owned = 'owned', have = 'owned', got = 'owned',
     missing = 'missing', notowned = 'missing', need = 'missing',
     current = 'current', unknown = 'unknown',
+    all = 'all', any = 'all', every = 'all',
 }
 
 local function summary(chars)
@@ -248,6 +250,9 @@ local function run(words, flags, chars)
         end
     end
     if #terms == 0 and not want then summary(chars); return end
+    local default_owned = (want == nil)
+    if want == 'all' then want = nil end
+    local hidden_missing, hidden_unknown = 0, 0
 
     local multi = #chars > 1
     local hits = {}
@@ -264,16 +269,38 @@ local function run(words, flags, chars)
                 for _, ch in ipairs(chars) do
                     local s = status_of(ch.st, tid)
                     per[#per + 1] = { ch = ch, s = s }
-                    if not want or s == want or (want == 'owned' and s == 'current') then any = true end
+                    if default_owned then
+                        if s == 'owned' or s == 'current' then any = true end
+                    elseif not want or s == want or (want == 'owned' and s == 'current') then any = true end
                 end
-                if any then hits[#hits + 1] = { id = tid, name = r.en, per = per } end
+                if any then
+                    hits[#hits + 1] = { id = tid, name = r.en, per = per }
+                elseif default_owned then
+                    local all_missing = true
+                    for _, p in ipairs(per) do if p.s ~= 'missing' then all_missing = false end end
+                    if all_missing then hidden_missing = hidden_missing + 1 else hidden_unknown = hidden_unknown + 1 end
+                end
             end
         end
     end
     table.sort(hits, function(a, b) return a.name < b.name end)
 
+    local function hidden_note()
+        if not default_owned or hidden_missing + hidden_unknown == 0 then return end
+        local parts = {}
+        if hidden_missing > 0 then parts[#parts + 1] = hidden_missing .. ' not owned (add: missing)' end
+        if hidden_unknown > 0 then parts[#parts + 1] = hidden_unknown .. ' not known yet (add: unknown)' end
+        windower.add_to_chat(COLOR.unknown, '  Also matching: ' .. table.concat(parts, ', ') .. ' - or add "all" to list every match.')
+        local none_seen = true
+        for _, ch in ipairs(chars) do if next(ch.st.menus or {}) then none_seen = false end end
+        if hidden_unknown > 0 and none_seen then
+            windower.add_to_chat(COLOR.unknown, '  findAll learns which titles you have from the title-changer NPC menus: talk to one once per')
+            windower.add_to_chat(COLOR.unknown, '  character (e.g. Tuh Almobankha, Lower Jeuno) - you can cancel right away. //find title = NPCs not visited.')
+        end
+    end
     if #hits == 0 then
-        windower.add_to_chat(COLOR.err, 'findAll: no titles match "' .. table.concat(words, ' ') .. '".')
+        windower.add_to_chat(COLOR.err, ('findAll: no %stitles match "%s".'):format(default_owned and 'owned ' or '', table.concat(words, ' ')))
+        hidden_note()
         return
     end
     windower.add_to_chat(COLOR.header, ('findAll: %d title%s'):format(#hits, #hits == 1 and '' or 's'))
@@ -303,6 +330,7 @@ local function run(words, flags, chars)
             c(COLOR.header, h.name), status, c(COLOR.unknown, '#' .. h.id), where_text(h.id, flags.full)))
     end
     if multi then windower.add_to_chat(COLOR.unknown, '  * = current title') end
+    hidden_note()
     if flags.wiki then
         local url = wiki_url(hits[1].name)
         windower.copy_to_clipboard(url)
@@ -360,4 +388,8 @@ return ts
                              bit set = not owned) and cached in findAll/titlelog/<Name>.lua.
                              Current title from 0x061. //find title alone = summary + NPCs not visited.
                              Status words: owned, missing, current, unknown. Flags: -full, -wiki.
+  1.1 (findAll 2.5.0) - //find title <words> lists only titles you own (or wear) by default; titles not
+                        owned / not known yet are counted at the end ("add: missing / unknown / all").
+                        With no NPC menus read yet it says how findAll learns them (talk to a title NPC).
+                        New status word: all (every match, the old behaviour).
 ]]
