@@ -79,6 +79,24 @@ local function load_res(path)
     return t
 end
 
+-- 2.7.2: the finished .tmp takes the place of the old file. Windows refuses to delete or rename over a
+-- file that is still open somewhere (the findAll before a reload), but lets it be written: then the
+-- content goes into the old file. Returns true when the new content is there.
+local function put_in_place(tmp, path)
+    os.remove(path)
+    if os.rename(tmp, path) then return true end
+    local f = io.open(tmp, 'rb')
+    if not f then return false end
+    local data = f:read('*a')
+    f:close()
+    local w = io.open(path, 'wb')
+    if not w then return false end
+    local ok = w:write(data)
+    w:close()
+    os.remove(tmp)
+    return ok and true or false
+end
+
 -- Builds both .dat files. The big res tables exist only inside this
 -- function, one after the other, and are collected before it returns.
 function M.build()
@@ -140,11 +158,9 @@ function M.build()
     f:write(table.concat(buf))
     f:close()
     t, buf, doff, dlen = nil, nil, nil, nil
-    os.remove(M.DAT_FILE)
-    os.rename(tmp, M.DAT_FILE)
-    os.remove(M.DESC_FILE)
-    os.rename(dtmp, M.DESC_FILE)
+    local done = put_in_place(dtmp, M.DESC_FILE) and put_in_place(tmp, M.DAT_FILE)
     collectgarbage('collect')
+    if not done then return false, 'cannot replace ' .. M.DAT_FILE end
     return true
 end
 
@@ -155,18 +171,27 @@ local function header(f)
 end
 
 -- Opens the .dat files, building them when missing or out of date.
+-- 2.7.2: one try. In 2.7.1 a file that could not be replaced was built again for every single
+-- item looked up, which froze the game for minutes (Shadowhammer, 12-31 13:13).
+local broken = false
 local function ensure()
     if fh then return true end
+    if broken then return false end
     local f = io.open(M.DAT_FILE, 'rb')
     local magic, isize, dsize, top = header(f)
     if not f or magic ~= MAGIC or isize ~= file_size(M.RES_ITEMS) or dsize ~= (file_size(M.RES_DESC) or 0)
         or not file_size(M.DESC_FILE) then
         if f then f:close() end
         local ok, err = M.build()
-        if not ok then say_err(err) return false end
+        if not ok then broken = true say_err(tostring(err) .. ' - item names are off until findAll is reloaded.') return false end
         f = io.open(M.DAT_FILE, 'rb')
         magic, isize, dsize, top = header(f)
-        if not f or magic ~= MAGIC then return false end
+        if not f or magic ~= MAGIC then
+            if f then f:close() end
+            broken = true
+            say_err('the item file is not right after building it - item names are off until findAll is reloaded.')
+            return false
+        end
     end
     fh = f
     dh = io.open(M.DESC_FILE, 'rb')
@@ -220,6 +245,9 @@ function M.ids_matching(fn)
     end
     return out
 end
+
+-- false = no item file: nothing should be saved from what the lookups say
+function M.ready() return ensure() end
 
 function M.clear()
     cache, cache_n = {}, 0

@@ -28,7 +28,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 _addon.name    = 'findAll'
 _addon.author  = 'Zohno'
-_addon.version = '2.7.1'
+_addon.version = '2.7.2'
 _addon.commands = {'findall'}
 
 require('chat')
@@ -910,4 +910,6 @@ windower.register_event('addon command', handle_command)
   ===========================================================================================
   2.7.1      - Memory: 2.7.0 still went back up to 22-28 MB, because Windower's extdata library (augments, for
                the gear log) loaded the whole item list by itself. It now reads the small list too.
+  2.7.2      - Fix: updating from 2.7.0 to 2.7.1 could freeze the game for minutes: the item file could not be
+               replaced and was built again for every item. It is written another way now, and tried once.
 ]]

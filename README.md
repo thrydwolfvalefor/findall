@@ -128,6 +128,9 @@ Show all the items stored on "omega".
 
 ## Changelog
 
+### v2.7.2
+* **fix**: updating from 2.7.0 to 2.7.1 could freeze the game for minutes: `data/fa_items.dat` could not be replaced while the old findAll still had it open, and was built again for every item. It is now written into the old file, and tried only once.
+
 ### v2.7.1
 * **fix**: 2.7.0 went back up to 22-28 MB about a minute after the start: Windower's own `extdata` library (it reads the augments for the gear log) loaded the whole item list by itself. It now gets the small list as well. `data/fa_items.dat` is rebuilt once.
 

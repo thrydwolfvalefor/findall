@@ -126,6 +126,7 @@ local function build()
     local player = windower.ffxi.get_player()
     local items = windower.ffxi.get_items()
     if not player or not items then return nil end
+    if not ITEMS.ready() then return nil end   -- 2.7.2: keep the log there is
 
     -- what is being worn: bag id + index
     local worn = {}
