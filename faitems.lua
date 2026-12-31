@@ -24,7 +24,7 @@
 -- Use (works like res.items for what findAll needs):
 --   ITEMS[id]          -> {id, en, enl, name, name_log, english, english_log,
 --                          category, level, item_level, superior_level,
---                          jobs, slots} or nil
+--                          jobs, slots, type} or nil
 --   ITEMS.desc(id)     -> English examine text (with \n line breaks) or nil
 --   ITEMS.ids_matching(fn) -> list of ids whose name or long name passes fn
 --   ITEMS.clear() / ITEMS.close()
@@ -42,7 +42,7 @@ M.RES_DESC  = WPATH .. 'res/item_descriptions.lua'
 M.DAT_FILE  = APATH .. 'data/fa_items.dat'
 M.DESC_FILE = APATH .. 'data/fa_desc.dat'
 local REC = 160             -- bytes per item line (longest is ~110)
-local MAGIC = 'FAITEMS1'
+local MAGIC = 'FAITEMS2'   -- 2.7.1: with the item type
 local CACHE_MAX = 400
 
 local cache, cache_n = {}, 0
@@ -130,7 +130,7 @@ function M.build()
         if type(r) == 'table' and r.en then
             buf[#buf + 1] = pad(table.concat({id, clean(r.en), clean(r.enl or r.en), clean(r.category),
                 tonumber(r.level) or 0, tonumber(r.item_level) or 0, tonumber(r.superior_level) or 0,
-                tonumber(r.jobs) or 0, tonumber(r.slots) or 0, doff[id] or -1, dlen[id] or 0}, '\t'))
+                tonumber(r.jobs) or 0, tonumber(r.slots) or 0, doff[id] or -1, dlen[id] or 0, tonumber(r.type) or 0}, '\t'))
         else
             buf[#buf + 1] = pad('')
         end
@@ -175,12 +175,12 @@ local function ensure()
 end
 
 local function parse(line)
-    local id, en, enl, cat, lv, il, su, jobs, slots, doff, dlen =
-        line:match('^(%d+)\t([^\t]*)\t([^\t]*)\t([^\t]*)\t(%d+)\t(%d+)\t(%d+)\t(%d+)\t(%d+)\t(%-?%d+)\t(%d+)')
+    local id, en, enl, cat, lv, il, su, jobs, slots, doff, dlen, typ =
+        line:match('^(%d+)\t([^\t]*)\t([^\t]*)\t([^\t]*)\t(%d+)\t(%d+)\t(%d+)\t(%d+)\t(%d+)\t(%-?%d+)\t(%d+)\t(%d+)')
     if not id then return nil end
     return {id = tonumber(id), en = en, enl = enl, name = en, name_log = enl, english = en, english_log = enl,
         category = cat, level = tonumber(lv), item_level = tonumber(il), superior_level = tonumber(su),
-        jobs = tonumber(jobs), slots = tonumber(slots), doff = tonumber(doff), dlen = tonumber(dlen)}
+        jobs = tonumber(jobs), slots = tonumber(slots), doff = tonumber(doff), dlen = tonumber(dlen), type = tonumber(typ)}
 end
 
 function M.get(id)

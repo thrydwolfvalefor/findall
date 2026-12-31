@@ -39,6 +39,10 @@ local res = require('resources')
 -- findAll 2.7.0 (gearlog 1.1) MEMORY RELEASE: items and examine texts come from faitems.lua
 -- (data/fa_items.dat + fa_desc.dat) instead of res.items / res.item_descriptions.
 local ITEMS = require('faitems')
+-- 2.7.1: Windower's extdata library looks up res.items[id].type for every augment it reads, which
+-- loaded the whole 25 MB item list again a minute after the start (2.7.0 measured 22-28 MB).
+-- It gets the small one: nothing in findAll asks res.items for anything else.
+rawset(res, 'items', ITEMS)
 local ext_ok, extdata = pcall(require, 'extdata')
 if not ext_ok then extdata = nil end
 

@@ -28,7 +28,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 _addon.name    = 'findAll'
 _addon.author  = 'Zohno'
-_addon.version = '2.7.0'
+_addon.version = '2.7.1'
 _addon.commands = {'findall'}
 
 require('chat')
@@ -908,4 +908,6 @@ windower.register_event('addon command', handle_command)
                * GC: setpause 110 / setstepmul 300 + a full collect every 2 min (like GH / ML).
                Search results, files and commands are unchanged.
   ===========================================================================================
+  2.7.1      - Memory: 2.7.0 still went back up to 22-28 MB, because Windower's extdata library (augments, for
+               the gear log) loaded the whole item list by itself. It now reads the small list too.
 ]]

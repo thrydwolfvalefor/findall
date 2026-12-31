@@ -128,6 +128,9 @@ Show all the items stored on "omega".
 
 ## Changelog
 
+### v2.7.1
+* **fix**: 2.7.0 went back up to 22-28 MB about a minute after the start: Windower's own `extdata` library (it reads the augments for the gear log) loaded the whole item list by itself. It now gets the small list as well. `data/fa_items.dat` is rebuilt once.
+
 ### v2.7.0 - MAJOR PROCESS CHANGE: memory release
 > **Roll-back point.** 2.7.0 changes *how* findAll gets item names, texts and data, to cut its memory from 31-42 MB to a few MB. If item names, `-full` text, the gear log, quest search or the tracker look wrong after 2.7.0, go back with `//find update 2.6.0` (or the `backup/<file> v2.6.0 pre-2.7.0.lua` copies) and compare. See *Memory (2.7.0)* below.
 
