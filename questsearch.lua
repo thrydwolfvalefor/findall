@@ -34,12 +34,27 @@ questsearch.lua - quest / mission lookup for findAll
 
 local qs = {}
 
-local data_ok, data = pcall(dofile, windower.addon_path .. 'questdata.lua')
-if not data_ok or type(data) ~= 'table' then
-    data = { quests = {}, missions = {}, order = {} }
-    windower.add_to_chat(167, 'findAll: questdata.lua failed to load - quest/mission search disabled.')
+-- findAll 2.7.0 (questsearch 2.5) MEMORY RELEASE: questdata.lua (636 KB) is loaded only for a
+-- quest / mission command and dropped 2 minutes after the last one (it used to stay loaded).
+local data = nil
+local data_token = 0
+local function data_load()
+    if data then return end
+    local data_ok, t = pcall(dofile, windower.addon_path .. 'questdata.lua')
+    if not data_ok or type(t) ~= 'table' then
+        t = { quests = {}, missions = {}, order = {} }
+        windower.add_to_chat(167, 'findAll: questdata.lua failed to load - quest/mission search disabled.')
+    end
+    t.order = t.order or {}
+    data = t
 end
-data.order = data.order or {}
+local function data_release_later()
+    data_token = data_token + 1
+    local token = data_token
+    coroutine.schedule(function()
+        if token == data_token then data = nil collectgarbage('collect') end
+    end, 120)
+end
 
 -----------------------------------------------------------------------
 -- Labels / order
@@ -736,6 +751,8 @@ function qs.handle(...)
     local is_next = first == 'next' and not args[i + 1]
     local kind = first and kinds[first]
     if not kind and not is_next then return false end
+    data_load()
+    data_release_later()
     refresh_char()
     local chars = pick_chars(target)
     if not chars or #chars == 0 then
@@ -752,6 +769,8 @@ end
 return qs
 
 --[[ Changelog (questsearch.lua)
+  2.5 (findAll 2.7.0)      - MEMORY RELEASE: questdata.lua loads only for a quest / mission command,
+                             dropped 2 minutes after the last one.
   1.0 (findAll 1.20261025) - quest/mission search with status, category, log ID; per-character cache.
   2.0 (findAll 1.20261026) - Official names + client/summary/mission orders read from the game DATs.
                              Detail card for 1-3 hits: status on every cached character, client,

@@ -28,7 +28,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 _addon.name    = 'findAll'
 _addon.author  = 'Zohno'
-_addon.version = '2.6.0'
+_addon.version = '2.7.0'
 _addon.commands = {'findall'}
 
 require('chat')
@@ -44,6 +44,10 @@ slips = require('slips')
 config = require('config')
 texts = require('texts')
 res = require('resources')
+-- 2.7.0 MEMORY RELEASE: item names / gear fields / examine texts come from faitems.lua
+-- (findAll/data/fa_items.dat + fa_desc.dat on disk) instead of res.items / res.item_descriptions.
+-- Code before this change: backup/*.lua v2.6.0 pre-2.7.0, or //find update 2.6.0.
+items_db = require('faitems')
 questsearch = require('questsearch')  -- quest/mission lookup (//find quest <words>, //find mission <words>)
 titlesearch = require('titlesearch')  -- title lookup (//find title <words>)
 currsearch = require('currsearch')    -- currency lookup (//find cur <words>)
@@ -53,8 +57,22 @@ potsearch = require('potsearch')       -- //find pots, //find stockup (supply co
 platetimer = require('platetimer')     -- //find plates (Sortie plate timers, findAll/platelog/)
 
 -- Key item examine text (generated from the game DATs; item text comes from res.item_descriptions)
-local kidata_ok, kidata = pcall(dofile, windower.addon_path..'kidata.lua')
-if not kidata_ok or type(kidata) ~= 'table' then kidata = {} end
+-- 2.7.0: kidata.lua (476 KB) is loaded only when a -full search shows key item text, and is
+-- dropped again 60 s after the last use (it used to stay loaded all the time).
+kidata = nil
+local kidata_token = 0
+function kidata_get()
+    if not kidata then
+        local ok, t = pcall(dofile, windower.addon_path..'kidata.lua')
+        kidata = (ok and type(t) == 'table') and t or {}
+    end
+    kidata_token = kidata_token + 1
+    local token = kidata_token
+    coroutine.schedule(function()
+        if token == kidata_token then kidata = nil collectgarbage('collect') end
+    end, 60)
+    return kidata
+end
 
 defaults = {}
 defaults.Track = ''
@@ -83,7 +101,9 @@ do
                 warning('Unknown bag: %s':format(bag_name))
             else
                 if not S{'$freespace', '$usedspace', '$maxspace'}:contains(search:lower()) then
-                    local items = S(res.items:name(windower.wc_match-{search})) + S(res.items:name_log(windower.wc_match-{search}))
+                    -- 2.7.0: matched from findAll/data/fa_items.dat (was res.items:name / name_log)
+                    local items = S(items_db.ids_matching(windower.wc_match-{search}))
+                    items_db.clear()
                     if items:empty() then
                         warning('No items matching "%s" found.':format(search))
                     else
@@ -91,7 +111,7 @@ do
                             name = variable,
                             bag = bag,
                             type = 'item',
-                            ids = items:map(table.get-{'id'}),
+                            ids = items,
                             search = search,
                         })
                     end
@@ -121,6 +141,10 @@ do
         local last_check = 0
 
         windower.register_event('prerender', function()
+            -- 2.7.0: nothing tracked (settings Track is empty) = no work and no garbage
+            if next(variable_cache) == nil then
+                return
+            end
             if os.clock() - last_check < 0.25 then
                 return
             end
@@ -226,11 +250,10 @@ function description_lines(kind, id)
     local lines = {}
     local text
     if kind == 'key item' then
-        text = kidata[tonumber(id)]
+        text = kidata_get()[tonumber(id)]
     else
-        local d = res.item_descriptions[tonumber(id)]
-        text = d and (d.en or d.english)
-        local item = res.items[tonumber(id)]
+        text = items_db.desc(tonumber(id))   -- 2.7.0: was res.item_descriptions
+        local item = items_db[tonumber(id)]  -- 2.7.0: was res.items
         if item and item.level and item.level > 0 then
             local jobs = item_jobs_text(item.jobs)
             local lv = 'Lv.'..item.level..(jobs and ' '..jobs or '')
@@ -275,8 +298,10 @@ storages_order         = S(res.bags:map(string.gsub-{' ', ''} .. string.lower ..
 
     return index1 < index2
 end)
+-- 2.7.0: slip names from the slip number (the same name update() saves) - this used to read
+-- res.items at load, which kept the whole 25 MB item list in memory from the start.
 local storage_slips_order = slips.storages:map(function(id)
-    return 'slip ' .. res.items[id].english:lower():match('^storage slip (.*)$')
+    return 'slip '..tostring(slips.get_slip_number_by_id(id)):lpad('0', 2)
 end)
 merged_storages_orders = storages_order + storage_slips_order + L{'key items'}
 
@@ -335,7 +360,7 @@ function search(query, export, full)
     end
 
     for id,_ in pairs(new_item_ids) do
-        local item = res.items[tonumber(id)]
+        local item = items_db[tonumber(id)]   -- 2.7.0: was res.items
 	    if item then
             item_names[id] = {
                 ['name'] = item.name,
@@ -558,19 +583,28 @@ function encase_key(key)
     end
 end
 
-function make_table(tab,tab_offset)
+-- 2.7.0: builds the text in one buffer (table.concat) instead of joining a longer and longer
+-- string per line - same file contents, far less garbage on every item update.
+local function make_table_into(buf, tab, tab_offset)
     -- Won't work for circular references or keys containing double quotes
-    local offset = " ":rep(tab_offset)
-    local ret = "{\n"
+    local offset = (" "):rep(tab_offset)
+    buf[#buf+1] = "{\n"
     for i,v in pairs(tab) do
-        ret = ret..offset..encase_key(i)..' = '
+        buf[#buf+1] = offset..encase_key(i)..' = '
         if type(v) == 'table' then
-            ret = ret..make_table(v,tab_offset+2)..',\n'
+            make_table_into(buf, v, tab_offset+2)
+            buf[#buf+1] = ',\n'
         else
-            ret = ret..tostring(v)..',\n'
+            buf[#buf+1] = tostring(v)..',\n'
         end
     end
-    return ret..offset..'}'
+    buf[#buf+1] = offset..'}'
+end
+
+function make_table(tab,tab_offset)
+    local buf = {}
+    make_table_into(buf, tab, tab_offset)
+    return table.concat(buf)
 end
 
 function update()
@@ -601,6 +635,7 @@ function update()
     
     self_storage:write('return '..make_table(local_storage,0)..'\n')
     pcall(gearlog.save)   -- gear + augments log (findAll/gearlog/), only rewritten when it changed
+    items_db.clear()      -- 2.7.0: drop the items cached for this update
     collectgarbage()
     return true
 end
@@ -714,8 +749,40 @@ handle_command = function(...)
 
         search(query, export, full)
         if export == nil then currsearch.after_items(query) end
+        release_search_data()   -- 2.7.0
     end
 end
+
+-----------------------------------------------------------------------
+-- 2.7.0 MEMORY RELEASE - what findAll lets go of after a search, and its garbage collection.
+-- Before 2.7.0 every other character's storage file, every item / key item name ever searched
+-- and res.key_items stayed in memory until findAll was unloaded.
+-----------------------------------------------------------------------
+function release_search_data()
+    local me = windower.ffxi.get_info().logged_in and windower.ffxi.get_player()
+    local own = me and global_storages[me.name]
+    global_storages = T{}
+    if own then global_storages[me.name] = own end   -- this character's (small) table, as update() keeps it
+    item_names     = T{}
+    key_item_names = T{}
+    rawset(res, 'key_items', nil)   -- res reloads it from disk on the next search
+    items_db.clear()
+    collectgarbage('collect')
+end
+
+-- Same GC tuning as GardenHelper 2.60 / MuleLogger 2.62: collect a little sooner and in
+-- bigger steps, plus a full collect every 2 minutes while logged in.
+collectgarbage('setpause', 110)
+collectgarbage('setstepmul', 300)
+do
+    local function gc_tick()
+        collectgarbage('collect')
+        coroutine.schedule(gc_tick, 120)
+    end
+    coroutine.schedule(gc_tick, 120)
+end
+
+windower.register_event('unload', function() items_db.close() end)
 
 windower.register_event('unhandled command', function(command, ...)
     if command:lower() == 'find' then
@@ -819,4 +886,26 @@ windower.register_event('addon command', handle_command)
   2.6.0      - //find stockup (potsearch.lua 1.1): Silent Oil, Prism Powder, Red Curry Bun (target 36
                each), Instant Reraise III and Instant Warp (target 1 each) - total, inventory, other
                bags and how many to buy or move to inventory. //findall stockup = every character.
+  ===========================================================================================
+  2.7.0      - *** MAJOR PROCESS CHANGE: MEMORY RELEASE *** (findAll used 31-42 MB, now a few MB)
+               If anything about item names, -full text, the gear log, quest search or the tracker
+               looks wrong from here on, compare with 2.6.0: //find update 2.6.0 puts it back, and
+               the 2.6.0 files are in backup/ as "<file> v2.6.0 pre-2.7.0.lua".
+               What changed:
+               * NEW faitems.lua: item names, gear fields (category, level, item level, jobs, slots)
+                 and examine texts are read from findAll/data/fa_items.dat + fa_desc.dat (built once
+                 from Windower's res files, rebuilt when they change) instead of res.items and
+                 res.item_descriptions, which kept ~35 MB in memory all the time.
+                 Used by: item search, -full, gear log (gearlog.lua 1.1), tracker wildcards.
+               * Storage slip names come from the slip number (no res.items at load).
+               * kidata.lua (key item text) loads only for a -full search, dropped 60 s later.
+               * questdata.lua loads only for //find quest / mission, dropped 2 min after
+                 (questsearch.lua 2.5).
+               * After each search: other characters' storages, the name caches and res.key_items
+                 are let go (read again from disk next search).
+               * Tracker: no work at all when nothing is tracked (was 4 checks a second).
+               * Saving data/<Name>.lua builds the text in one buffer (less garbage).
+               * GC: setpause 110 / setstepmul 300 + a full collect every 2 min (like GH / ML).
+               Search results, files and commands are unchanged.
+  ===========================================================================================
 ]]

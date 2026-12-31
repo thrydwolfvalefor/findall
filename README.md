@@ -128,6 +128,15 @@ Show all the items stored on "omega".
 
 ## Changelog
 
+### v2.7.0 - MAJOR PROCESS CHANGE: memory release
+> **Roll-back point.** 2.7.0 changes *how* findAll gets item names, texts and data, to cut its memory from 31-42 MB to a few MB. If item names, `-full` text, the gear log, quest search or the tracker look wrong after 2.7.0, go back with `//find update 2.6.0` (or the `backup/<file> v2.6.0 pre-2.7.0.lua` copies) and compare. See *Memory (2.7.0)* below.
+
+* **change**: new `faitems.lua` - item names, gear fields and examine texts come from `data/fa_items.dat` + `data/fa_desc.dat` (built once from Windower's res files, rebuilt when those change) instead of `res.items` / `res.item_descriptions` held in memory.
+* **change**: `kidata.lua` and `questdata.lua` load only when a search needs them and are dropped again afterwards.
+* **change**: after each search, other characters' storages and the name caches are let go.
+* **change**: the tracker does nothing when nothing is tracked; GC tuning + a full collect every 2 minutes.
+* Results, files and commands are unchanged.
+
 ### v2.6.0
 * **add**: `//find stockup` - Silent Oil, Prism Powder, Red Curry Bun, Instant Reraise III and Instant Warp against AutoAttack's stock-up targets. See *Pots* below.
 
@@ -282,6 +291,23 @@ findAll lives at https://github.com/thrydwolfvalefor/findall. From in game:
 * Your own data is never touched: `data/` (item lists, settings), `questlog/`, `titlelog/`, `currlog/`.
 * The download pauses the game for a few seconds (the quest and key item data files are about half a MB each).
 * New install: download the repo (Code > Download ZIP), put the files in `Windower/addons/findAll/`, then `//lua l findall`.
+
+## Memory (2.7.0)
+
+findAll 2.7.0 was a memory release (the biggest change to how findAll works since 2.0.0):
+
+| What | Before 2.7.0 (2.6.0 and older) | From 2.7.0 |
+|---|---|---|
+| Item names (search, gear log, tracker) | `res.items` - all ~23,800 items, ~25 MB, loaded at startup and kept | `faitems.lua` reads `data/fa_items.dat` one item at a time |
+| Examine text (`-full`, gear log `desc`) | `res.item_descriptions`, ~10 MB, kept after the first item update | `data/fa_desc.dat`, read per item |
+| Key item text (`kidata.lua`) | loaded at startup, kept | loaded for a `-full` search, dropped 60 s later |
+| Quest data (`questdata.lua`) | loaded at startup, kept | loaded for a quest / mission command, dropped 2 min later |
+| Other characters' storages, name caches | kept after the first search | let go after each search |
+| Tracker | checked 4 times a second | only when something is tracked |
+| Garbage collection | default | setpause 110, setstepmul 300, full collect every 2 min |
+
+* The two `.dat` files are built the first time findAll 2.7.0 loads (a second or two) and again after a Windower resources update. Deleting them is safe - they are rebuilt.
+* **Rolling back:** `//find update 2.6.0` installs the last version before this change. The replaced files are also in `backup/` as `<file> v2.6.0 pre-2.7.0.lua`. `faitems.lua` and the `.dat` files can stay - 2.6.0 doesn't use them.
 
 ## Gear and augments (added 2.1.0)
 

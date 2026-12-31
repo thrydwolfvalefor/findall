@@ -36,6 +36,9 @@ character to findAll/gearlog/<Name>.lua in a form Claude (or GearSwap) can read 
 local gl = {}
 
 local res = require('resources')
+-- findAll 2.7.0 (gearlog 1.1) MEMORY RELEASE: items and examine texts come from faitems.lua
+-- (data/fa_items.dat + fa_desc.dat) instead of res.items / res.item_descriptions.
+local ITEMS = require('faitems')
 local ext_ok, extdata = pcall(require, 'extdata')
 if not ext_ok then extdata = nil end
 
@@ -92,8 +95,7 @@ end
 local function is_gear(item) return item and (item.category == 'Weapon' or item.category == 'Armor') end
 
 local function desc_text(id)
-    local d = res.item_descriptions[id]
-    local t = d and (d.en or d.english)
+    local t = ITEMS.desc(id)   -- 2.7.0: was res.item_descriptions
     if not t or t == '' then return nil end
     return (t:gsub('\r', ''):gsub('\n', ' / '))
 end
@@ -140,7 +142,7 @@ local function build()
             for id, k in pairs(bag_key) do if k == bag then bag_id = id end end
             for idx, e in ipairs(entries) do
                 if type(e) == 'table' and e.id and e.id ~= 0 then
-                    local item = res.items[e.id]
+                    local item = ITEMS[e.id]   -- 2.7.0: was res.items
                     if is_gear(item) then
                         local augs, d = decode_augs(e)
                         list[#list + 1] = {
@@ -164,7 +166,7 @@ local function build()
             for _, slip_id in ipairs(slips.storages) do
                 local slip_name = ('slip %02d'):format(slips.get_slip_number_by_id(slip_id))
                 for _, id in ipairs(held[slip_id] or {}) do
-                    local item = res.items[id]
+                    local item = ITEMS[id]   -- 2.7.0: was res.items
                     if is_gear(item) then
                         list[#list + 1] = { name = item.en or item.english, log = item.enl or item.english_log, id = id,
                             slot = slot_text(item), bag = slip_name, lv = item.level,
